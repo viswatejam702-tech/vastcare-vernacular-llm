@@ -10,6 +10,12 @@
 # Large Model Weights & Checkpoints (GGUF, PyTorch, HuggingFace)
 output/
 models/
+experiments/**/checkpoint_step_*/
+experiments/**/final_checkpoint/
+experiments/**/lora_*/
+experiments/**/dpo/vocab.json
+experiments/**/dpo/merges.txt
+experiments/**/dpo/tokenizer*
 *.gguf
 *.bin
 *.pt

@@ -1,0 +1,32 @@
+[
+  {
+    "variant": "lora_r4_lr5e4",
+    "lora_r": 4,
+    "learning_rate": 0.0005,
+    "trainable_params": 176,
+    "final_train_loss": 10.824831,
+    "final_val_loss": 10.824386,
+    "mean_tok_s": 3698.54,
+    "checkpoint_sha256": "53fc665871580b2f"
+  },
+  {
+    "variant": "lora_r8_lr5e4",
+    "lora_r": 8,
+    "learning_rate": 0.0005,
+    "trainable_params": 352,
+    "final_train_loss": 10.824052,
+    "final_val_loss": 10.824335,
+    "mean_tok_s": 3535.65,
+    "checkpoint_sha256": "f1e5ec49142e93b6"
+  },
+  {
+    "variant": "lora_r8_lr1e3",
+    "lora_r": 8,
+    "learning_rate": 0.001,
+    "trainable_params": 352,
+    "final_train_loss": 10.823908,
+    "final_val_loss": 10.824259,
+    "mean_tok_s": 2460.61,
+    "checkpoint_sha256": "4aa0c5cd4bbd9bc4"
+  }
+]

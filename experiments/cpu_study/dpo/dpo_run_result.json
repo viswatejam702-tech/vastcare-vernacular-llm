@@ -1,0 +1,57 @@
+{
+  "experiment_name": "vastcare-cpu-verification-dpo",
+  "model_name_or_path": "sshleifer/tiny-gpt2",
+  "beta": 0.1,
+  "num_pairs": 6,
+  "steps_completed": 6,
+  "initial_loss": 0.687894,
+  "final_loss": 0.70065,
+  "final_reward_accuracy": 0.3333,
+  "final_reward_margin": -0.014951,
+  "duration_sec": 10.2079,
+  "output_dir": "experiments\\cpu_study\\dpo",
+  "step_logs": [
+    {
+      "step": 1,
+      "dpo_loss": 0.687894,
+      "reward_accuracy": 1.0,
+      "reward_margin": 0.010535,
+      "grad_norm": 0.034587
+    },
+    {
+      "step": 2,
+      "dpo_loss": 0.696919,
+      "reward_accuracy": 0.0,
+      "reward_margin": -0.007529,
+      "grad_norm": 0.10058
+    },
+    {
+      "step": 3,
+      "dpo_loss": 0.688374,
+      "reward_accuracy": 1.0,
+      "reward_margin": 0.00957,
+      "grad_norm": 0.049337
+    },
+    {
+      "step": 4,
+      "dpo_loss": 0.700656,
+      "reward_accuracy": 0.0,
+      "reward_margin": -0.014961,
+      "grad_norm": 0.138872
+    },
+    {
+      "step": 5,
+      "dpo_loss": 0.69719,
+      "reward_accuracy": 0.0,
+      "reward_margin": -0.008069,
+      "grad_norm": 0.025038
+    },
+    {
+      "step": 6,
+      "dpo_loss": 0.70065,
+      "reward_accuracy": 0.0,
+      "reward_margin": -0.014951,
+      "grad_norm": 0.061269
+    }
+  ]
+}

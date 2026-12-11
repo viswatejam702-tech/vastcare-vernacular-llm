@@ -1,0 +1,68 @@
+{
+  "report_path": "reports\\POST_TRAINING_REPORT.md",
+  "curation": {
+    "dataset_version_sha256": "d94f8aeb8ae2ddfc2e3794396abdb7b85f9be3ba2dcb8c7aac16b8d55364e17e",
+    "total_raw_records": 22,
+    "valid_records": 22,
+    "rejected_invalid": 0,
+    "pii_flagged_records": 0,
+    "exact_duplicates_removed": 0,
+    "near_duplicates_removed": 0,
+    "train_count": 16,
+    "val_count": 3,
+    "test_count": 3,
+    "cross_split_leakage_exact": 0,
+    "cross_split_leakage_near": 0,
+    "mean_quality_score": 0.9863,
+    "language_distribution": {
+      "te": 19,
+      "te-en": 2,
+      "en": 1
+    },
+    "domain_distribution": {
+      "healthcare_vastcare": 12,
+      "general_instruction": 10
+    },
+    "split_hashes": {
+      "train": "39c1269e51e40102",
+      "val": "29aafc35103fb439",
+      "test": "a1bd04200c098820"
+    }
+  },
+  "sft_final_val_loss": 10.824335,
+  "base_perplexity": 50265.5384,
+  "tuned_perplexity": 50264.5834,
+  "dpo_final_loss": 0.70065,
+  "ablations": [
+    {
+      "variant": "lora_r4_lr5e4",
+      "lora_r": 4,
+      "learning_rate": 0.0005,
+      "trainable_params": 176,
+      "final_train_loss": 10.824831,
+      "final_val_loss": 10.824386,
+      "mean_tok_s": 3698.54,
+      "checkpoint_sha256": "53fc665871580b2f"
+    },
+    {
+      "variant": "lora_r8_lr5e4",
+      "lora_r": 8,
+      "learning_rate": 0.0005,
+      "trainable_params": 352,
+      "final_train_loss": 10.824052,
+      "final_val_loss": 10.824335,
+      "mean_tok_s": 3535.65,
+      "checkpoint_sha256": "f1e5ec49142e93b6"
+    },
+    {
+      "variant": "lora_r8_lr1e3",
+      "lora_r": 8,
+      "learning_rate": 0.001,
+      "trainable_params": 352,
+      "final_train_loss": 10.823908,
+      "final_val_loss": 10.824259,
+      "mean_tok_s": 2460.61,
+      "checkpoint_sha256": "4aa0c5cd4bbd9bc4"
+    }
+  ]
+}

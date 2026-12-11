@@ -1,0 +1,29 @@
+{
+  "dataset_version_sha256": "d94f8aeb8ae2ddfc2e3794396abdb7b85f9be3ba2dcb8c7aac16b8d55364e17e",
+  "total_raw_records": 22,
+  "valid_records": 22,
+  "rejected_invalid": 0,
+  "pii_flagged_records": 0,
+  "exact_duplicates_removed": 0,
+  "near_duplicates_removed": 0,
+  "train_count": 16,
+  "val_count": 3,
+  "test_count": 3,
+  "cross_split_leakage_exact": 0,
+  "cross_split_leakage_near": 0,
+  "mean_quality_score": 0.9863,
+  "language_distribution": {
+    "te": 19,
+    "te-en": 2,
+    "en": 1
+  },
+  "domain_distribution": {
+    "healthcare_vastcare": 12,
+    "general_instruction": 10
+  },
+  "split_hashes": {
+    "train": "39c1269e51e40102",
+    "val": "29aafc35103fb439",
+    "test": "a1bd04200c098820"
+  }
+}

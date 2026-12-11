@@ -28,6 +28,13 @@ dependencies = [
     "tqdm>=4.66.0"
 ]
 
+[project.scripts]
+vastcare-lab = "vastcare_lab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["vastcare_lab*", "data*", "eval*", "serving*", "export*", "training*"]
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0.0",

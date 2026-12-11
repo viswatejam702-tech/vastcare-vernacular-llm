@@ -488,6 +488,65 @@ async def get_benchmark_summary():
     return {"error": "Benchmark results not yet generated. Run eval/evaluate.py first."}
 
 
+@app.get("/v1/lab/study")
+async def get_post_training_study():
+    """Returns verified VastCare Post-Training Research Lab study artifacts and markdown report."""
+    summary_file = os.path.join(BASE_DIR, "experiments", "cpu_study", "study_summary.json")
+    report_file = os.path.join(BASE_DIR, "reports", "POST_TRAINING_REPORT.md")
+    payload: Dict[str, Any] = {"status": "ok", "verified_study": None, "report_markdown": None}
+    if os.path.exists(summary_file):
+        with open(summary_file, "r", encoding="utf-8") as f:
+            payload["verified_study"] = json.load(f)
+    if os.path.exists(report_file):
+        with open(report_file, "r", encoding="utf-8") as f:
+            payload["report_markdown"] = f.read()
+    if payload["verified_study"] is None:
+        raise HTTPException(status_code=404, detail="Post-training study summary not found")
+    return payload
+
+
+@app.post("/v1/lab/curate-audit")
+async def run_live_curation_audit():
+    """Executes live dataset curation, PII screening, deduplication, and cross-split leakage check."""
+    from vastcare_lab.data_curation import audit_and_curate_existing_splits
+
+    _, report = audit_and_curate_existing_splits(
+        os.path.join(BASE_DIR, "data", "processed", "train.jsonl"),
+        os.path.join(BASE_DIR, "data", "processed", "val.jsonl"),
+        os.path.join(BASE_DIR, "data", "processed", "test.jsonl"),
+    )
+    return report.model_dump()
+
+
+@app.get("/lab")
+async def post_training_lab_ui():
+    """Interactive dark research UI for VastCare Model Post-Training Research Lab."""
+    from fastapi.responses import HTMLResponse
+
+    html = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>VastCare Post-Training Research Lab</title>
+<style>
+body{background:#050505;color:#F5F5F5;font-family:Inter,system-ui,sans-serif;margin:0;padding:32px}
+.card{background:#0B0B0C;border:1px solid #222;border-radius:12px;padding:20px;margin-bottom:20px}
+h1,h2{margin:0 0 12px 0} .accent{color:#FF6A00} button{background:#FF6A00;color:#050505;border:none;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer;margin-right:10px}
+pre{background:#171717;padding:14px;border-radius:8px;overflow:auto;color:#C9CDD2;font-size:13px}
+</style></head><body>
+<h1>VastCare <span class="accent">Model Post-Training Research Lab</span></h1>
+<p style="color:#929292">Live dataset curation auditing, verified LoRA/DPO metrics, and hardware-gated QLoRA experiments.</p>
+<div class="card">
+  <button onclick="loadStudy()">Load Verified Study Artifacts</button>
+  <button onclick="runAudit()">Run Live Leakage &amp; PII Audit</button>
+  <a href="/docs" style="color:#FF7A1A;margin-left:12px">OpenAPI Docs &rarr;</a>
+</div>
+<div class="card"><h2>Live API Output</h2><pre id="out">Click a button to inspect real lab telemetry...</pre></div>
+<script>
+async function loadStudy(){ const r=await fetch('/v1/lab/study'); document.getElementById('out').textContent=JSON.stringify(await r.json(),null,2); }
+async function runAudit(){ const r=await fetch('/v1/lab/curate-audit',{method:'POST'}); document.getElementById('out').textContent=JSON.stringify(await r.json(),null,2); }
+loadStudy();
+</script></body></html>"""
+    return HTMLResponse(content=html)
+
+
 # Mount Static Files for Web Studio UI
 if os.path.exists(WEB_DIR):
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web_studio")
