@@ -1,3 +1,4 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
 # ==============================================================================
 # VastCare Vernacular Healthcare LLM — Production Serving & Post-Training Lab
 # ==============================================================================
