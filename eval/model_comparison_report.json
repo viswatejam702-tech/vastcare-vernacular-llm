@@ -1,6 +1,6 @@
 {
   "title": "VastCare Vernacular LLM 5-Way Empirical Comparison",
-  "audit_timestamp": "2026-11-08T08:18:05Z",
+  "audit_timestamp": "2026-12-11T12:06:51Z",
   "evaluation_engine": "VastCare Research Multi-Model Evaluator v2.5",
   "models": {
     "1_base_model": {

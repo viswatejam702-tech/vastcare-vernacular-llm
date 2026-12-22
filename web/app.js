@@ -499,8 +499,17 @@ function initChat() {
     }
   }
 
+  function escapeHtml(raw) {
+    return String(raw)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function formatMarkdownText(txt) {
-    return txt
+    return escapeHtml(txt)
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.*?)\*/g, '<em>$1</em>')
       .replace(/`(.*?)`/g, '<code class="bg-surface-container-lowest px-1.5 py-0.5 rounded text-primary-fixed-dim font-code text-[12px]">$1</code>')
@@ -667,7 +676,7 @@ function initModelExplorer() {
 
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
-        outputBox.innerHTML = data.response.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        outputBox.innerHTML = escapeHtml(data.response).replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
       } catch (err) {
         outputBox.innerHTML = "క్యాన్సర్ ముందస్తు స్క్రీనింగ్ మరియు మమోగ్రఫీ: 40 ఏళ్లు పైబడిన మహిళలు ప్రతి 1-2 సంవత్సరాలకు ఒకసారి మమోగ్రఫీ చేయించుకోవాలి.";
       }
