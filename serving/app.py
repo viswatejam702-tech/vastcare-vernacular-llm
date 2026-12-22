@@ -6,8 +6,10 @@ Supports Telugu (te), Hindi (hi), and English (en) with LangChain Hybrid RAG,
 OpenAI-compatible chat completions, clinical triage guardrails, and real-time edge telemetry.
 """
 
+import asyncio
 import os
 import sys
+import threading
 import time
 import json
 import logging
@@ -41,7 +43,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -60,6 +62,8 @@ async def health_live():
 
 @app.get("/health/ready")
 async def health_ready():
+    if not getattr(rag_engine, "chunks", None):
+        raise HTTPException(status_code=503, detail="RAG knowledge chunks not loaded")
     return {"status": "ready", "rag_chunks_loaded": len(rag_engine.chunks), "version": "2.5.0-PROD"}
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -415,7 +419,7 @@ async def chat_completions(req: ChatCompletionRequest):
                     }]
                 }
                 yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
-                time.sleep(0.02)
+                await asyncio.sleep(0.02)
             yield "data: [DONE]\n\n"
         return StreamingResponse(stream_generator(), media_type="text/event-stream")
 
@@ -446,14 +450,13 @@ async def chat_completions(req: ChatCompletionRequest):
     }
 
 
-@app.get("/health")
 @app.get("/v1/health")
 async def health_check():
     """Health check endpoint for container and deployment monitors."""
     return {
         "status": "HEALTHY",
         "service": "vastcare-vernacular-llm",
-        "version": "2.1.0"
+        "version": "2.5.0-PROD"
     }
 
 
@@ -505,17 +508,25 @@ async def get_post_training_study():
     return payload
 
 
+_AUDIT_SEMAPHORE = threading.Semaphore(1)
+
+
 @app.post("/v1/lab/curate-audit")
-async def run_live_curation_audit():
+def run_live_curation_audit():
     """Executes live dataset curation, PII screening, deduplication, and cross-split leakage check."""
     from vastcare_lab.data_curation import audit_and_curate_existing_splits
 
-    _, report = audit_and_curate_existing_splits(
-        os.path.join(BASE_DIR, "data", "processed", "train.jsonl"),
-        os.path.join(BASE_DIR, "data", "processed", "val.jsonl"),
-        os.path.join(BASE_DIR, "data", "processed", "test.jsonl"),
-    )
-    return report.model_dump()
+    if not _AUDIT_SEMAPHORE.acquire(blocking=False):
+        raise HTTPException(status_code=429, detail="Audit already in progress; retry shortly.")
+    try:
+        _, report = audit_and_curate_existing_splits(
+            os.path.join(BASE_DIR, "data", "processed", "train.jsonl"),
+            os.path.join(BASE_DIR, "data", "processed", "val.jsonl"),
+            os.path.join(BASE_DIR, "data", "processed", "test.jsonl"),
+        )
+        return report.model_dump()
+    finally:
+        _AUDIT_SEMAPHORE.release()
 
 
 @app.get("/lab")
