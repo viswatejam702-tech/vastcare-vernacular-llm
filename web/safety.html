@@ -34,9 +34,29 @@
   </style>
 </head>
 <body>
+  <div id="vc-auth-overlay" style="position:fixed;inset:0;z-index:100;background:rgba(7,9,14,0.96);display:flex;align-items:center;justify-content:center;padding:16px;">
+    <div class="card" style="width:100%;max-width:420px;display:grid;gap:12px;">
+      <div class="brand">VastCare <span>Sign In</span></div>
+      <div style="font-size:12px;color:var(--muted);">Authorize before entering the Safety Workbench. Note: Emergency call <strong>108</strong> / Tele-MANAS <strong>14416</strong> never requires sign-in.</div>
+      <div class="row" style="margin:0;">
+        <button id="vc-tab-login" type="button" onclick="vcAuthMode('login')" style="flex:1;">Sign In</button>
+        <button id="vc-tab-reg" type="button" class="sec" onclick="vcAuthMode('register')" style="flex:1;">Create Account</button>
+      </div>
+      <div id="vc-auth-err" style="display:none;color:#FCA5A5;font-size:12px;"></div>
+      <form onsubmit="vcSubmitAuth(event)" style="display:grid;gap:10px;">
+        <input id="vc-auth-user" type="text" placeholder="Username (for signup)" style="display:none;" />
+        <input id="vc-auth-email" type="text" required placeholder="Email or username" />
+        <input id="vc-auth-pass" type="password" required minlength="6" placeholder="Password (min 8 for signup)" />
+        <button id="vc-auth-submit" type="submit">Sign In to VastCare</button>
+      </form>
+    </div>
+  </div>
+
   <header>
     <div class="brand">VastCare <span>v3 Safety Workbench</span></div>
-    <nav>
+    <nav style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">
+      <span id="vc-user-badge" style="font-size:12px;font-family:monospace;color:var(--muted);"></span>
+      <button type="button" class="sec" onclick="vcLogout()" style="padding:6px 10px;font-size:12px;">Sign Out</button>
       <a href="/">Studio Home</a>
       <a href="/lab">Post-Training Lab</a>
       <a href="/docs">OpenAPI Docs</a>
@@ -96,6 +116,50 @@
   </main>
 
   <script>
+    let _vcMode = 'login';
+    function vcAuthMode(m) {
+      _vcMode = m;
+      const isReg = m === 'register';
+      document.getElementById('vc-tab-login').className = isReg ? 'sec' : '';
+      document.getElementById('vc-tab-reg').className = isReg ? '' : 'sec';
+      document.getElementById('vc-auth-user').style.display = isReg ? 'block' : 'none';
+      document.getElementById('vc-auth-submit').textContent = isReg ? 'Create Account & Enter' : 'Sign In to VastCare';
+      document.getElementById('vc-auth-err').style.display = 'none';
+    }
+    function vcSyncAuth() {
+      const tok = sessionStorage.getItem('vc_auth_token');
+      const user = sessionStorage.getItem('vc_auth_user') || '';
+      document.getElementById('vc-auth-overlay').style.display = tok ? 'none' : 'flex';
+      document.getElementById('vc-user-badge').textContent = user;
+    }
+    async function vcSubmitAuth(e) {
+      e.preventDefault();
+      const err = document.getElementById('vc-auth-err');
+      err.style.display = 'none';
+      const email = document.getElementById('vc-auth-email').value.trim();
+      const password = document.getElementById('vc-auth-pass').value;
+      const username = document.getElementById('vc-auth-user').value.trim();
+      const url = _vcMode === 'register' ? '/api/v1/auth/register' : '/api/v1/auth/login';
+      const body = _vcMode === 'register' ? { username, email, password } : { account: email, password };
+      try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || ('Auth failed: ' + res.status));
+        sessionStorage.setItem('vc_auth_token', data.token || '');
+        sessionStorage.setItem('vc_auth_user', data.email || email);
+        vcSyncAuth();
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.style.display = 'block';
+      }
+    }
+    function vcLogout() {
+      sessionStorage.removeItem('vc_auth_token');
+      sessionStorage.removeItem('vc_auth_user');
+      vcSyncAuth();
+    }
+    vcSyncAuth();
+
     function esc(s) {
       const d = document.createElement('div');
       d.textContent = s == null ? '' : String(s);

@@ -709,6 +709,30 @@ async def safety_workbench_ui():
     raise HTTPException(status_code=404, detail="safety.html not found")
 
 
+@app.post("/api/v1/auth/register", status_code=201)
+async def api_v1_auth_register(request: Request):
+    """Independent PBKDF2-SHA256 user registration for VastCare."""
+    from serving.auth import VastCareRegisterRequest, register_user
+    body = await request.json()
+    req = VastCareRegisterRequest(**body)
+    try:
+        return register_user(req)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+
+
+@app.post("/api/v1/auth/login")
+async def api_v1_auth_login(request: Request):
+    """Independent PBKDF2-SHA256 login issuing HMAC-SHA256 signed session tokens."""
+    from serving.auth import VastCareLoginRequest, authenticate_user
+    body = await request.json()
+    req = VastCareLoginRequest(**body)
+    result = authenticate_user(req)
+    if not result:
+        raise HTTPException(status_code=401, detail="Invalid credentials.")
+    return result
+
+
 # Mount Static Files for Web Studio UI
 if os.path.exists(WEB_DIR):
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web_studio")

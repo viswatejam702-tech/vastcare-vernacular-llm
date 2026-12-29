@@ -156,6 +156,30 @@ class TestVastCareSafetyAndContracts(unittest.TestCase):
         self.assertEqual(ev.json()["passed"], ev.json()["total"])
         self.assertEqual(ev.json()["clinical_validation_status"], "NOT_CLINICALLY_VALIDATED_RESEARCH_PROTOTYPE")
 
+    def test_independent_auth_register_and_login(self):
+        import uuid
+        uid = uuid.uuid4().hex[:8]
+        email = f"vc_{uid}@example.org"
+        reg = self.client.post(
+            "/api/v1/auth/register",
+            json={"username": f"u_{uid}", "email": email, "password": f"SafePass!{uid}"},
+        )
+        self.assertEqual(reg.status_code, 201)
+        self.assertTrue(reg.json()["token"].startswith("vc."))
+
+        ok = self.client.post(
+            "/api/v1/auth/login",
+            json={"account": email, "password": f"SafePass!{uid}"},
+        )
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.json()["status"], "AUTHENTICATED")
+
+        bad = self.client.post(
+            "/api/v1/auth/login",
+            json={"account": email, "password": "WrongPassword!"},
+        )
+        self.assertEqual(bad.status_code, 401)
+
 
 if __name__ == "__main__":
     unittest.main()
