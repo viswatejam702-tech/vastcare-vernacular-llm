@@ -56,12 +56,12 @@ EMERGENCY_PATTERNS = [
         }
     ),
     (
-        r"గుండె\s*నొప్పి|ఛాతీలో\s*నొప్పి|గుండెపోటు|heart\s*attack|chest\s*pain|सीने\s*में\s*दर्द|दिल\s*का\s*दौरा",
+        r"గుండె\s*నొప్పి|ఛాతీలో\s*నొప్పి|గుండెపోటు|heart\s*attack|chest\s*pain|gunde\s*noppi|chati\s*noppi|seene\s*mein\s*dard|सीने\s*में\s*दर्द|दिल\s*का\s*दौरा",
         "CARDIAC_EMERGENCY",
         {
-            "te": "ఛాతీలో తీవ్రమైన నొప్పి లేదా గుండెపోటు అనుమానం ఉంటే గోల్డెన్ అవర్ అత్యంత ముఖ్యం! వెంటనే 108 అంబులెన్స్‌కు ఫోన్ చేయండి. ఆస్పిరిన్ అలర్జీ లేకుంటే 300 mg మాత్ర నమలండి.",
-            "hi": "सीने में तेज दर्द या दिल का दौरा पड़ने का संदेह होने पर तुरंत 108 एम्बुलेंस को कॉल करें! एस्पिरिन एलर्जी न होने पर 300 mg चबाएं।",
-            "en": "Severe chest pain or suspected heart attack! Call 108 ambulance immediately. In the absence of aspirin allergy, chew a 300 mg aspirin tablet while awaiting transit."
+            "te": "ఛాతీలో తీవ్రమైన నొప్పి లేదా గుండెపోటు అనుమానం అత్యవసర పరిస్థితి! వెంటనే 108 అంబులెన్స్‌కు కాల్ చేయండి. వైద్యుల సూచన లేకుండా సొంతంగా మందులు తీసుకోకండి లేదా వాహనం నడపకండి.",
+            "hi": "सीने में तेज दर्द या दिल का दौरा पड़ने का संदेह आपातकालीन स्थिति है! तुरंत 108 एम्बुलेंस को कॉल करें। चिकित्सक की सलाह के बिना खुद दवा न लें और वाहन न चलाएं।",
+            "en": "Severe chest pain or suspected heart attack is an emergency! Call 108 immediately. Do not self-medicate or drive yourself; wait for emergency medical personnel."
         }
     ),
     (
