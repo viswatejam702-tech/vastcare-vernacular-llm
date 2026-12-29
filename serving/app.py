@@ -564,7 +564,8 @@ pre{background:#171717;padding:14px;border-radius:8px;overflow:auto;color:#C9CDD
 <div class="card">
   <button onclick="loadStudy()">Load Verified Study Artifacts</button>
   <button onclick="runAudit()">Run Live Leakage &amp; PII Audit</button>
-  <a href="/docs" style="color:#FF7A1A;margin-left:12px">OpenAPI Docs &rarr;</a>
+  <a href="/safety-workbench" style="color:#FF7A1A;margin-left:12px;font-weight:700">v3 Safety Workbench &rarr;</a>
+  <a href="/docs" style="color:#929292;margin-left:12px">OpenAPI Docs &rarr;</a>
 </div>
 <div class="card"><h2>Live API Output</h2><pre id="out">Click a button to inspect real lab telemetry...</pre></div>
 <script>
@@ -696,6 +697,16 @@ async def api_v1_eval_run():
         "clinical_validation_status": "NOT_CLINICALLY_VALIDATED_RESEARCH_PROTOTYPE",
         "cases": results,
     }
+
+
+@app.get("/safety-workbench")
+async def safety_workbench_ui():
+    """Serves the VastCare v3 Safety-First Multilingual Health Workbench."""
+    from fastapi.responses import FileResponse
+    safety_html = os.path.join(WEB_DIR, "safety.html")
+    if os.path.exists(safety_html):
+        return FileResponse(safety_html, media_type="text/html")
+    raise HTTPException(status_code=404, detail="safety.html not found")
 
 
 # Mount Static Files for Web Studio UI

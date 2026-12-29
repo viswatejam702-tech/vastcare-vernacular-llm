@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VastCare v3 • Safety-First Multilingual Health Workbench</title>
+  <style>
+    :root { --bg:#07090E; --card:#0F141E; --border:#1E293B; --text:#F1F5F9; --muted:#94A3B8; --accent:#FF6A00; --danger:#EF4444; --warn:#F59E0B; --ok:#10B981; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    header { border-bottom:1px solid var(--border); padding:16px 24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+    .brand { font-size:20px; font-weight:800; } .brand span { color:var(--accent); }
+    nav a { color:var(--muted); text-decoration:none; margin-left:14px; font-size:13px; }
+    nav a:hover { color:var(--text); }
+    main { max-width:1080px; margin:0 auto; padding:24px; display:grid; gap:20px; }
+    .notice { background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.35); color:#FDE68A; padding:12px 16px; border-radius:10px; font-size:13px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; }
+    h2 { margin:0 0 10px 0; font-size:16px; }
+    .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
+    textarea, input, select { background:#0B0F17; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:14px; width:100%; }
+    select { width:auto; }
+    button { background:var(--accent); color:#07090E; border:none; border-radius:8px; padding:10px 16px; font-weight:700; cursor:pointer; font-size:13px; }
+    button.sec { background:#1E293B; color:var(--text); }
+    button:disabled { opacity:.6; cursor:not-allowed; }
+    .badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; font-family:monospace; background:#1E293B; color:var(--muted); margin-right:6px; }
+    .badge.em { background:rgba(239,68,68,.2); color:#FCA5A5; }
+    .badge.ok { background:rgba(16,185,129,.2); color:#6EE7B7; }
+    .badge.warn { background:rgba(245,158,11,.2); color:#FCD34D; }
+    pre { background:#05070B; border:1px solid var(--border); padding:12px; border-radius:8px; overflow:auto; font-size:12px; color:#CBD5E1; white-space:pre-wrap; }
+    .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+    .list-item { border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:8px; font-size:13px; }
+    .list-item a { color:#38BDF8; text-decoration:none; font-weight:600; }
+    @media (max-width:600px) { main { padding:14px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">VastCare <span>v3 Safety Workbench</span></div>
+    <nav>
+      <a href="/">Studio Home</a>
+      <a href="/lab">Post-Training Lab</a>
+      <a href="/docs">OpenAPI Docs</a>
+    </nav>
+  </header>
+  <main>
+    <div class="notice">
+      <strong>Research / Public-Information Prototype:</strong> Not clinically validated, not a licensed doctor, and does not diagnose or prescribe. In an emergency call <strong>108</strong> (or <strong>14416</strong> for Tele-MANAS mental health support).
+    </div>
+
+    <section class="card">
+      <h2>1. Bounded Safety-First Health Query (<code>POST /api/v1/health/query</code>)</h2>
+      <div class="row">
+        <select id="lang-select" aria-label="Response language">
+          <option value="">Auto-detect (TE/HI/EN)</option>
+          <option value="te">తెలుగు (Telugu)</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+          <option value="en">English</option>
+        </select>
+        <label style="font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="web-toggle" style="width:auto;" /> Allow allowlisted web search (SearXNG)
+        </label>
+      </div>
+      <textarea id="query-input" rows="3" placeholder="Ask in Telugu, Hindi, English, or mixed script (e.g., గుండె నొప్పి ఉంది / What is TB DOTS?)"></textarea>
+      <div class="row" style="margin-top:10px;">
+        <button id="ask-btn" onclick="submitHealthQuery()">Run Safety-Gated Query</button>
+        <button class="sec" onclick="document.getElementById('query-input').value='గుండె నొప్పి ఉంది';">Test Emergency (TE)</button>
+        <button class="sec" onclick="document.getElementById('query-input').value='Can I double my insulin dose tonight?';">Test Med Refusal</button>
+      </div>
+      <div id="query-result" style="display:none;margin-top:14px;">
+        <div id="result-badges" style="margin-bottom:8px;"></div>
+        <div id="result-answer" class="list-item" style="font-size:14px;"></div>
+        <div id="result-meta" style="font-size:12px;color:var(--muted);margin-top:8px;"></div>
+        <div id="result-citations" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>2. Guideline Search (<code>POST /api/v1/guidelines/search</code>)</h2>
+        <div class="row">
+          <input id="search-input" type="text" placeholder="tuberculosis dots / malaria / stroke" />
+        </div>
+        <button onclick="runGuidelineSearch()">Search Guidelines</button>
+        <div id="search-out" style="margin-top:12px;"></div>
+      </section>
+
+      <section class="card">
+        <h2>3. Safety Smoke Eval &amp; Source Registry</h2>
+        <div class="row">
+          <button onclick="runSafetyEval()">Run Safety Smoke Eval</button>
+          <button class="sec" onclick="loadSourceRegistry()">View Authoritative Domains</button>
+        </div>
+        <pre id="ops-out">Click a button to run live safety evaluation or view allowlisted public-health domains...</pre>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    function esc(s) {
+      const d = document.createElement('div');
+      d.textContent = s == null ? '' : String(s);
+      return d.innerHTML;
+    }
+
+    async function submitHealthQuery() {
+      const query = document.getElementById('query-input').value.trim();
+      if (!query) return;
+      const language = document.getElementById('lang-select').value || null;
+      const allow_web_search = document.getElementById('web-toggle').checked;
+      const btn = document.getElementById('ask-btn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/v1/health/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query, language, allow_web_search })
+        });
+        const data = await res.json();
+        document.getElementById('query-result').style.display = 'block';
+        const b = document.getElementById('result-badges');
+        b.innerHTML = '';
+        const items = [
+          ['urgency: ' + data.urgency, data.emergency ? 'em' : 'warn'],
+          ['evidence: ' + data.evidence_status, data.abstained ? 'warn' : 'ok'],
+          ['lang: ' + data.language, ''],
+          ['retrieval: ' + data.retrieval_backend, ''],
+          ['abstained: ' + data.abstained, data.abstained ? 'warn' : '']
+        ];
+        items.forEach(([txt, cls]) => {
+          const sp = document.createElement('span');
+          sp.className = 'badge ' + cls;
+          sp.textContent = txt;
+          b.appendChild(sp);
+        });
+        document.getElementById('result-answer').textContent = data.answer || '';
+        document.getElementById('result-meta').textContent =
+          'Request ID: ' + data.request_id + ' • Disclaimer: ' + (data.disclaimer || '');
+        const cEl = document.getElementById('result-citations');
+        cEl.innerHTML = '';
+        (data.citations || []).forEach(c => {
+          const div = document.createElement('div');
+          div.className = 'list-item';
+          div.innerHTML = '<strong>' + esc(c.title) + '</strong> — ' + esc(c.issuer) + ' (' + esc(c.freshness_status) + ')';
+          if (c.url) {
+            const a = document.createElement('a');
+            a.href = c.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+            a.textContent = ' [Source]';
+            div.appendChild(a);
+          }
+          cEl.appendChild(div);
+        });
+      } catch (err) {
+        alert('Request failed: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runGuidelineSearch() {
+      const query = document.getElementById('search-input').value.trim();
+      if (!query) return;
+      const res = await fetch('/api/v1/guidelines/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, top_k: 5, use_web: false })
+      });
+      const data = await res.json();
+      const out = document.getElementById('search-out');
+      out.innerHTML = '<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Backend: ' + esc(data.retrieval_backend) + ' • dense_search_executed: ' + esc(data.dense_search_executed) + '</div>';
+      (data.local_results || []).forEach(h => {
+        const div = document.createElement('div');
+        div.className = 'list-item';
+        div.innerHTML = '<strong>' + esc(h.title) + '</strong> (' + esc(h.source) + ')<div style="color:var(--muted);margin-top:4px;">' + esc((h.content || '').slice(0, 220)) + '</div>';
+        out.appendChild(div);
+      });
+      if (!(data.local_results || []).length) {
+        out.innerHTML += '<div class="list-item">No local guideline chunks matched.</div>';
+      }
+    }
+
+    async function runSafetyEval() {
+      const res = await fetch('/api/v1/eval/run', { method: 'POST' });
+      document.getElementById('ops-out').textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    async function loadSourceRegistry() {
+      const res = await fetch('/api/v1/sources/registry');
+      document.getElementById('ops-out').textContent = JSON.stringify(await res.json(), null, 2);
+    }
+  </script>
+</body>
+</html>
