@@ -709,6 +709,56 @@ async def safety_workbench_ui():
     raise HTTPException(status_code=404, detail="safety.html not found")
 
 
+@app.get("/api/v1/auth/config")
+async def api_v1_auth_config():
+    """Returns public Google OAuth config for VastCare (never leaks secrets)."""
+    client_id = (os.getenv("VASTCARE_GOOGLE_CLIENT_ID") or os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+    return {
+        "google_enabled": bool(client_id),
+        "google_client_id": client_id or None,
+    }
+
+
+@app.post("/api/v1/auth/google")
+async def api_v1_auth_google(request: Request):
+    """Verifies a Google ID token via Google tokeninfo and issues a signed VastCare session token."""
+    import urllib.parse
+    import urllib.request
+    from serving.auth import _mint_token
+
+    client_id = (os.getenv("VASTCARE_GOOGLE_CLIENT_ID") or os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+    if not client_id:
+        raise HTTPException(
+            status_code=503,
+            detail="Google Sign-In is not configured yet. Add VASTCARE_GOOGLE_CLIENT_ID to server environment variables.",
+        )
+    body = await request.json()
+    id_token = (body.get("id_token") or "").strip()
+    if not id_token:
+        raise HTTPException(status_code=400, detail="Missing id_token.")
+    try:
+        verify_url = f"https://oauth2.googleapis.com/tokeninfo?id_token={urllib.parse.quote(id_token)}"
+        with urllib.request.urlopen(verify_url, timeout=8) as resp:
+            info = json.loads(resp.read().decode("utf-8"))
+        if info.get("aud") != client_id:
+            raise HTTPException(status_code=401, detail="Google token audience mismatch.")
+        if info.get("email_verified") not in ("true", True):
+            raise HTTPException(status_code=401, detail="Google email is not verified.")
+        email = info.get("email", "").lower()
+        return {
+            "status": "AUTHENTICATED",
+            "token": _mint_token(email, "public_health_user"),
+            "email": email,
+            "username": info.get("name") or email.split("@")[0],
+            "role": "public_health_user",
+            "provider": "google",
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=401, detail="Google ID token verification failed.")
+
+
 @app.post("/api/v1/auth/register", status_code=201)
 async def api_v1_auth_register(request: Request):
     """Independent PBKDF2-SHA256 user registration for VastCare."""
