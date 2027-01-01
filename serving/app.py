@@ -721,22 +721,48 @@ async def safety_workbench_ui():
     raise HTTPException(status_code=404, detail="safety.html not found")
 
 
+@app.get("/terms")
+async def terms_page():
+    """Public Terms & Conditions page (accessible without sign-in)."""
+    terms_html = os.path.join(WEB_DIR, "terms.html")
+    if os.path.exists(terms_html):
+        return FileResponse(terms_html, media_type="text/html")
+    raise HTTPException(status_code=404, detail="terms.html not found")
+
+
+@app.get("/privacy")
+async def privacy_page():
+    """Public Privacy Policy page (accessible without sign-in)."""
+    privacy_html = os.path.join(WEB_DIR, "privacy.html")
+    if os.path.exists(privacy_html):
+        return FileResponse(privacy_html, media_type="text/html")
+    raise HTTPException(status_code=404, detail="privacy.html not found")
+
+
 @app.get("/api/v1/auth/config")
 async def api_v1_auth_config():
-    """Returns public Google OAuth config for VastCare (never leaks secrets)."""
+    """Returns public OAuth/Turnstile/consent config for VastCare (never leaks secrets)."""
+    from serving.auth import TERMS_VERSION, get_turnstile_config
+
     client_id = (os.getenv("VASTCARE_GOOGLE_CLIENT_ID") or os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+    t_cfg = get_turnstile_config()
     return {
         "google_enabled": bool(client_id),
         "google_client_id": client_id or None,
+        "turnstile_enabled": t_cfg["turnstile_enabled"],
+        "turnstile_site_key": t_cfg["turnstile_site_key"],
+        "terms_version": TERMS_VERSION,
+        "consent_required": True,
     }
 
 
 @app.post("/api/v1/auth/google")
 async def api_v1_auth_google(request: Request):
-    """Verifies a Google ID token via Google tokeninfo and issues a signed VastCare session token."""
+    """Verifies a Google ID token via Google tokeninfo and issues a signed VastCare session token + HttpOnly cookie."""
     import urllib.parse
     import urllib.request
-    from serving.auth import _mint_token
+    from fastapi.responses import JSONResponse
+    from serving.auth import SESSION_COOKIE_NAME, TERMS_VERSION, _mint_token
 
     client_id = (os.getenv("VASTCARE_GOOGLE_CLIENT_ID") or os.getenv("GOOGLE_CLIENT_ID") or "").strip()
     if not client_id:
@@ -745,6 +771,11 @@ async def api_v1_auth_google(request: Request):
             detail="Google Sign-In is not configured yet. Add VASTCARE_GOOGLE_CLIENT_ID to server environment variables.",
         )
     body = await request.json()
+    if body.get("consent_accepted") is not True:
+        raise HTTPException(
+            status_code=400,
+            detail="You must explicitly accept the Terms & Conditions and Privacy Policy before continuing with Google.",
+        )
     id_token = (body.get("id_token") or "").strip()
     if not id_token:
         raise HTTPException(status_code=400, detail="Missing id_token.")
@@ -757,14 +788,27 @@ async def api_v1_auth_google(request: Request):
         if info.get("email_verified") not in ("true", True):
             raise HTTPException(status_code=401, detail="Google email is not verified.")
         email = info.get("email", "").lower()
-        return {
+        token = _mint_token(email, "public_health_user", provider="google")
+        payload = {
             "status": "AUTHENTICATED",
-            "token": _mint_token(email, "public_health_user"),
+            "token": token,
             "email": email,
             "username": info.get("name") or email.split("@")[0],
             "role": "public_health_user",
             "provider": "google",
+            "terms_version": TERMS_VERSION,
         }
+        response = JSONResponse(content=payload)
+        response.set_cookie(
+            key=SESSION_COOKIE_NAME,
+            value=token,
+            httponly=True,
+            samesite="lax",
+            secure=(request.url.scheme == "https"),
+            max_age=86_400,
+            path="/",
+        )
+        return response
     except HTTPException:
         raise
     except Exception:
@@ -773,26 +817,99 @@ async def api_v1_auth_google(request: Request):
 
 @app.post("/api/v1/auth/register", status_code=201)
 async def api_v1_auth_register(request: Request):
-    """Independent PBKDF2-SHA256 user registration for VastCare."""
-    from serving.auth import VastCareRegisterRequest, register_user
+    """Independent PBKDF2-SHA256 user registration for VastCare with explicit DPDP consent gate."""
+    from fastapi.responses import JSONResponse
+    from serving.auth import (
+        SESSION_COOKIE_NAME,
+        VastCareRegisterRequest,
+        register_user,
+        verify_turnstile_token,
+    )
     body = await request.json()
     req = VastCareRegisterRequest(**body)
+    if req.consent_accepted is not True:
+        raise HTTPException(
+            status_code=400,
+            detail="You must explicitly accept the Terms & Conditions and Privacy Policy to create an account.",
+        )
+    ok_ts, err_ts = verify_turnstile_token(req.turnstile_token, request.client.host if request.client else None)
+    if not ok_ts:
+        raise HTTPException(status_code=403, detail=err_ts)
     try:
-        return register_user(req)
+        payload = register_user(req)
     except ValueError as exc:
-        raise HTTPException(status_code=409, detail=str(exc))
+        code = 400 if str(exc) == "CONSENT_REQUIRED" else 409
+        raise HTTPException(status_code=code, detail=str(exc))
+    response = JSONResponse(content=payload, status_code=201)
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=payload["token"],
+        httponly=True,
+        samesite="lax",
+        secure=(request.url.scheme == "https"),
+        max_age=86_400,
+        path="/",
+    )
+    return response
 
 
 @app.post("/api/v1/auth/login")
 async def api_v1_auth_login(request: Request):
-    """Independent PBKDF2-SHA256 login issuing HMAC-SHA256 signed session tokens."""
-    from serving.auth import VastCareLoginRequest, authenticate_user
+    """Independent PBKDF2-SHA256 login issuing HMAC-SHA256 signed session tokens + HttpOnly cookie."""
+    from fastapi.responses import JSONResponse
+    from serving.auth import (
+        SESSION_COOKIE_NAME,
+        VastCareLoginRequest,
+        authenticate_user,
+        verify_turnstile_token,
+    )
     body = await request.json()
     req = VastCareLoginRequest(**body)
+    ok_ts, err_ts = verify_turnstile_token(req.turnstile_token, request.client.host if request.client else None)
+    if not ok_ts:
+        raise HTTPException(status_code=403, detail=err_ts)
     result = authenticate_user(req)
     if not result:
         raise HTTPException(status_code=401, detail="Invalid credentials.")
-    return result
+    response = JSONResponse(content=result)
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=result["token"],
+        httponly=True,
+        samesite="lax",
+        secure=(request.url.scheme == "https"),
+        max_age=86_400,
+        path="/",
+    )
+    return response
+
+
+@app.get("/api/v1/auth/me")
+async def api_v1_auth_me(request: Request):
+    """Returns verified session user info from Bearer token or HttpOnly cookie."""
+    from serving.auth import get_session_from_request
+
+    session = get_session_from_request(request)
+    if not session:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    return {
+        "authenticated": True,
+        "email": session.get("sub"),
+        "role": session.get("role", "public_health_user"),
+        "provider": session.get("provider", "password"),
+        "exp": session.get("exp"),
+    }
+
+
+@app.post("/api/v1/auth/logout")
+async def api_v1_auth_logout():
+    """Clears the VastCare HttpOnly session cookie."""
+    from fastapi.responses import JSONResponse
+    from serving.auth import SESSION_COOKIE_NAME
+
+    response = JSONResponse(content={"status": "SIGNED_OUT"})
+    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+    return response
 
 
 # ------------------------------------------------------------------------------

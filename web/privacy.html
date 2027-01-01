@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy | VastCare Vernacular AI</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #101415; color: #e0e3e5; line-height: 1.65; }
+    main { max-width: 780px; margin: 0 auto; padding: 48px 20px; display: grid; gap: 20px; }
+    a { color: #00f5ff; }
+    h1 { margin: 0; font-size: 30px; color: #e9feff; }
+    h2 { margin: 0 0 6px; font-size: 18px; color: #e9feff; }
+    .meta { color: #849495; font-size: 13px; margin: 0; }
+    section p { margin: 0; color: #c7d1d3; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/">← Back to VastCare</a>
+    <h1>Privacy Policy</h1>
+    <p class="meta">Version: 2027-01-01 · Explicit DPDP-aligned consent &amp; data minimization</p>
+    <section>
+      <h2>1. Data Collected</h2>
+      <p>We store only your email, username, salted PBKDF2-SHA256 password hash (never plaintext), role, and the timestamp and version of your explicit consent to our Terms &amp; Conditions and Privacy Policy.</p>
+    </section>
+    <section>
+      <h2>2. Explicit Consent Gate</h2>
+      <p>Consent checkboxes are always unchecked by default. Registration and Google Sign-In requests without explicit consent (<code>consent_accepted: true</code>) are rejected on both client and server.</p>
+    </section>
+    <section>
+      <h2>3. Sessions &amp; Cookies</h2>
+      <p>Authenticated sessions use signed HMAC-SHA256 tokens stored in an <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie. Signing out immediately clears your session cookie.</p>
+    </section>
+    <section>
+      <h2>4. Third-Party Verification</h2>
+      <p>Optional Google Sign-In verifies ID tokens with Google&apos;s OAuth endpoint using <code>VASTCARE_GOOGLE_CLIENT_ID</code>. Optional Cloudflare Turnstile verifies human-interaction tokens. Neither receives your password.</p>
+    </section>
+    <section>
+      <h2>5. Related Document</h2>
+      <p>Read the <a href="/terms">Terms &amp; Conditions</a> at any time without signing in.</p>
+    </section>
+  </main>
+</body>
+</html>

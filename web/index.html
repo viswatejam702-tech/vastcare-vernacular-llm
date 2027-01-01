@@ -112,6 +112,10 @@
         <input id="vc-h-user" type="text" placeholder="Username (signup only)" style="display:none;background:#101415;color:#e0e3e5;border:1px solid #3a494a;border-radius:8px;padding:10px;" />
         <input id="vc-h-email" type="text" required placeholder="Email or username" style="background:#101415;color:#e0e3e5;border:1px solid #3a494a;border-radius:8px;padding:10px;" />
         <input id="vc-h-pass" type="password" required minlength="6" placeholder="Password (min 8 for signup)" style="background:#101415;color:#e0e3e5;border:1px solid #3a494a;border-radius:8px;padding:10px;" />
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;color:#c7d1d3;line-height:1.45;cursor:pointer;">
+          <input id="vc-h-consent" type="checkbox" style="margin-top:2px;accent-color:#00f5ff;" />
+          <span>I agree to the <a href="/terms" style="color:#00f5ff;text-decoration:underline;">Terms &amp; Conditions</a> and <a href="/privacy" style="color:#00f5ff;text-decoration:underline;">Privacy Policy</a> (v2027-01-01) and consent to secure session &amp; audit processing.</span>
+        </label>
         <button id="vc-h-submit" type="submit" style="padding:10px;border-radius:8px;border:none;font-weight:800;cursor:pointer;background:#00f5ff;color:#003739;">Sign In to Dashboard</button>
       </form>
       <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#849495;"><div style="flex:1;height:1px;background:#3a494a;"></div>OR<div style="flex:1;height:1px;background:#3a494a;"></div></div>
@@ -966,8 +970,14 @@ SYSTEM """మీరు వాస్ట్‌కేర్ (Vastcare) ఆధ్వ
       const email = document.getElementById('vc-h-email').value.trim();
       const password = document.getElementById('vc-h-pass').value;
       const username = document.getElementById('vc-h-user').value.trim();
+      const consent = Boolean(document.getElementById('vc-h-consent')?.checked);
+      if (_vchMode === 'register' && !consent) {
+        err.textContent = 'Please accept the Terms & Conditions and Privacy Policy to create an account.';
+        err.style.display = 'block';
+        return;
+      }
       const url = _vchMode === 'register' ? '/api/v1/auth/register' : '/api/v1/auth/login';
-      const body = _vchMode === 'register' ? { username, email, password } : { account: email, password };
+      const body = _vchMode === 'register' ? { username, email, password, consent_accepted: consent } : { account: email, password };
       try {
         const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         const data = await res.json().catch(() => ({}));
@@ -980,9 +990,12 @@ SYSTEM """మీరు వాస్ట్‌కేర్ (Vastcare) ఆధ్వ
         err.style.display = 'block';
       }
     }
-    function vcHomeLogout() {
+    async function vcHomeLogout() {
+      try { await fetch('/api/v1/auth/logout', { method: 'POST' }); } catch (_) {}
       sessionStorage.removeItem('vc_auth_token');
       sessionStorage.removeItem('vc_auth_user');
+      const cb = document.getElementById('vc-h-consent');
+      if (cb) cb.checked = false;
       vcHomeSyncAuth();
     }
     function vcToggleAutopilot() {
@@ -1020,10 +1033,18 @@ SYSTEM """మీరు వాస్ట్‌కేర్ (Vastcare) ఆధ్వ
     }
     async function vcTriggerGoogleSignIn() {
       const hint = document.getElementById('vc-google-hint');
+      const consent = Boolean(document.getElementById('vc-h-consent')?.checked);
+      if (!consent) {
+        hint.textContent = 'Please check the Terms & Conditions and Privacy Policy box before continuing with Google.';
+        hint.style.color = '#ffb4ab';
+        hint.style.display = 'block';
+        return;
+      }
       try {
         const cfg = await (await fetch('/api/v1/auth/config')).json();
         if (!cfg.google_enabled || !cfg.google_client_id) {
-          hint.textContent = 'Add VASTCARE_GOOGLE_CLIENT_ID to .env / Render environment variables to enable live Google Sign-In.';
+          hint.innerHTML = 'Google Client ID missing. Set <code>VASTCARE_GOOGLE_CLIENT_ID</code> from <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer" style="color:#00f5ff;text-decoration:underline;">Google Cloud Credentials</a>.';
+          hint.style.color = '#fde68a';
           hint.style.display = 'block';
           return;
         }
@@ -1041,7 +1062,7 @@ SYSTEM """మీరు వాస్ట్‌కేర్ (Vastcare) ఆధ్వ
             const res = await fetch('/api/v1/auth/google', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ id_token: response.credential })
+              body: JSON.stringify({ id_token: response.credential, consent_accepted: true })
             });
             const data = await res.json();
             if (!res.ok) { hint.textContent = data.detail || 'Google login failed'; hint.style.display = 'block'; return; }

@@ -160,12 +160,36 @@ class TestVastCareSafetyAndContracts(unittest.TestCase):
         import uuid
         uid = uuid.uuid4().hex[:8]
         email = f"vc_{uid}@example.org"
-        reg = self.client.post(
+        no_consent = self.client.post(
             "/api/v1/auth/register",
             json={"username": f"u_{uid}", "email": email, "password": f"SafePass!{uid}"},
         )
+        self.assertEqual(no_consent.status_code, 400)
+
+        reg = self.client.post(
+            "/api/v1/auth/register",
+            json={
+                "username": f"u_{uid}",
+                "email": email,
+                "password": f"SafePass!{uid}",
+                "consent_accepted": True,
+            },
+        )
         self.assertEqual(reg.status_code, 201)
-        self.assertTrue(reg.json()["token"].startswith("vc."))
+        tok = reg.json()["token"]
+        self.assertTrue(tok.startswith("vc."))
+        self.assertIn("vc_session", reg.cookies)
+
+        me_ok = self.client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {tok}"})
+        self.assertEqual(me_ok.status_code, 200)
+        self.assertEqual(me_ok.json()["email"], email)
+
+        lo = self.client.post("/api/v1/auth/logout")
+        self.assertEqual(lo.status_code, 200)
+        self.assertEqual(lo.json()["status"], "SIGNED_OUT")
+
+        me_unauth = self.client.get("/api/v1/auth/me")
+        self.assertEqual(me_unauth.status_code, 401)
 
         ok = self.client.post(
             "/api/v1/auth/login",
@@ -179,6 +203,9 @@ class TestVastCareSafetyAndContracts(unittest.TestCase):
             json={"account": email, "password": "WrongPassword!"},
         )
         self.assertEqual(bad.status_code, 401)
+
+        self.assertEqual(self.client.get("/terms").status_code, 200)
+        self.assertEqual(self.client.get("/privacy").status_code, 200)
 
 
 if __name__ == "__main__":
