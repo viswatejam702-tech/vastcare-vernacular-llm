@@ -16,7 +16,7 @@ import logging
 from typing import List, Dict, Any, Optional
 from pydantic import BaseModel, Field
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -699,10 +699,22 @@ async def api_v1_eval_run():
     }
 
 
+@app.get("/og-preview.png")
+async def open_graph_preview_image():
+    """Stable Open Graph / Twitter card image for link previews."""
+    image_path = os.path.join(WEB_DIR, "og-preview.png")
+    if os.path.exists(image_path):
+        return FileResponse(
+            image_path,
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+    raise HTTPException(status_code=404, detail="og-preview.png not found")
+
+
 @app.get("/safety-workbench")
 async def safety_workbench_ui():
     """Serves the VastCare v3 Safety-First Multilingual Health Workbench."""
-    from fastapi.responses import FileResponse
     safety_html = os.path.join(WEB_DIR, "safety.html")
     if os.path.exists(safety_html):
         return FileResponse(safety_html, media_type="text/html")
