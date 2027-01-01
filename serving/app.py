@@ -888,6 +888,83 @@ async def ecosystem_ui():
     raise HTTPException(status_code=404, detail="ecosystem.html not found")
 
 
+# ------------------------------------------------------------------------------
+# VastCare V2: Academic Search (OpenAlex/Crossref/arXiv), Hardware-Aware Training
+# Jobs, and Live Integration Health Status
+# ------------------------------------------------------------------------------
+@app.post("/api/v1/research/search")
+async def api_v1_academic_research_search(request: Request):
+    from serving.academic_research import run_academic_search
+    from serving.safety_policy import redact_pii_for_search
+    body = await request.json()
+    raw_query = str(body.get("query") or "").strip()
+    if len(raw_query) < 2:
+        raise HTTPException(status_code=400, detail="Query must be at least 2 characters.")
+    clean_query, redactions = redact_pii_for_search(raw_query)
+    providers = body.get("providers") if isinstance(body.get("providers"), list) else None
+    max_per = int(body.get("max_per_provider", 3))
+    res = run_academic_search(clean_query, providers=providers, max_per_provider=max_per)
+    res["pii_redacted_fields"] = redactions
+    return res
+
+
+@app.post("/api/v1/training/jobs")
+async def api_v1_training_job_submit(request: Request):
+    from serving.training_jobs import submit_training_job
+    body = await request.json()
+    model_id = str(body.get("model_id") or "Qwen/Qwen2.5-3B-Instruct").strip()
+    dataset_id = str(body.get("dataset_id") or "unassigned").strip()
+    return submit_training_job(
+        model_id=model_id,
+        dataset_id=dataset_id,
+        params_billions=float(body.get("params_billions", 3.0)),
+        method=str(body.get("method", "qlora_nf4")),
+        seq_length=int(body.get("seq_length", 1024)),
+        batch_size=int(body.get("batch_size", 2)),
+        lora_rank=int(body.get("lora_rank", 16)),
+    )
+
+
+@app.get("/api/v1/training/jobs/{job_id}")
+async def api_v1_training_job_get(job_id: str):
+    from serving.training_jobs import get_training_job
+    job = get_training_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Training job not found.")
+    return job
+
+
+@app.post("/api/v1/training/jobs/{job_id}/cancel")
+async def api_v1_training_job_cancel(job_id: str):
+    from serving.training_jobs import cancel_training_job
+    job = cancel_training_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Training job not found.")
+    return job
+
+
+@app.get("/api/v1/integrations/health")
+async def api_v1_integrations_health():
+    from serving.training_jobs import hardware_profile
+    return {
+        "service": "vastcare-vernacular-llm",
+        "hardware": hardware_profile(),
+        "rag_chunks_loaded": len(getattr(rag_engine, "chunks", [])),
+        "integrations": {
+            "google_oauth": bool((os.getenv("VASTCARE_GOOGLE_CLIENT_ID") or os.getenv("GOOGLE_CLIENT_ID") or "").strip()),
+            "admin_ingest_token": bool(os.getenv("VASTCARE_ADMIN_TOKEN", "").strip()),
+            "searxng": bool(os.getenv("SEARXNG_BASE_URL", "").strip()),
+            "crawl4ai": bool(os.getenv("CRAWL4AI_BASE_URL", "").strip()),
+            "qdrant": bool(os.getenv("QDRANT_URL", "").strip()),
+            "gemini_key": bool(os.getenv("GEMINI_API_KEY", "").strip()),
+            "openai_key": bool(os.getenv("OPENAI_API_KEY", "").strip()),
+            "anthropic_key": bool(os.getenv("ANTHROPIC_API_KEY", "").strip()),
+            "hf_token": bool(os.getenv("HF_TOKEN", "").strip()),
+        },
+        "academic_apis": ["openalex", "crossref", "arxiv"],
+    }
+
+
 # Mount Static Files for Web Studio UI
 if os.path.exists(WEB_DIR):
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web_studio")

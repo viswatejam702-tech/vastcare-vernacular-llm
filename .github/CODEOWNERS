@@ -1,0 +1,7 @@
+# VastCare Critical Path Ownership (Require owner review before merge)
+/serving/auth.py @viswatejam702-tech
+/serving/safety_policy.py @viswatejam702-tech
+/serving/guardrails.py @viswatejam702-tech
+/serving/orchestrator.py @viswatejam702-tech
+/render.yaml @viswatejam702-tech
+/.github/ @viswatejam702-tech

@@ -1,0 +1,44 @@
+# VastCare V2 — Open-Source Repository Integration Registry
+# Note: Only packages actually installed in requirements.txt are marked INTEGRATED.
+# External repositories are NOT blindly cloned into production.
+schema_version: "1.0"
+updated_at: "2027-01-01"
+
+repositories:
+  # Indic language data and NLP
+  - { name: "IndicLLMSuite", url: "https://github.com/AI4Bharat/IndicLLMSuite", category: "indic_data", licence: "MIT / dataset-specific", integration_status: "PLANNED_DATASET_SOURCE", intended_use: "IndicAlign / Sangraha data discovery & curation" }
+  - { name: "IndicTrans2", url: "https://github.com/AI4Bharat/IndicTrans2", category: "indic_nlp", licence: "MIT", integration_status: "PLANNED", intended_use: "Indic translation alignment" }
+  - { name: "indicnlp_catalog", url: "https://github.com/AI4Bharat/indicnlp_catalog", category: "indic_data", licence: "CC-BY-4.0 / verify per asset", integration_status: "PLANNED_REFERENCE", intended_use: "Dataset catalog discovery" }
+  - { name: "IndicConformerASR", url: "https://github.com/AI4Bharat/IndicConformerASR", category: "indic_speech", licence: "MIT", integration_status: "PLANNED_GPU", intended_use: "Multilingual ASR (requires GPU/speech weights)" }
+  - { name: "Indic-TTS", url: "https://github.com/AI4Bharat/Indic-TTS", category: "indic_speech", licence: "MIT / verify weights", integration_status: "PLANNED_GPU", intended_use: "Indic TTS synthesis" }
+  - { name: "IndicVoices-R", url: "https://github.com/AI4Bharat/IndicVoices-R", category: "indic_speech", licence: "CC-BY-4.0 / verify", integration_status: "PLANNED_DATASET_SOURCE", intended_use: "Indic speech evaluation & data" }
+  - { name: "Anudesh", url: "https://github.com/AI4Bharat/Anudesh", category: "indic_data", licence: "MIT", integration_status: "PLANNED_REFERENCE", intended_use: "Human annotation workflows" }
+  - { name: "Shoonya", url: "https://github.com/AI4Bharat/Shoonya", category: "indic_data", licence: "MIT", integration_status: "PLANNED_REFERENCE", intended_use: "Annotation platform reference" }
+
+  # Training and optimisation
+  - { name: "transformers", url: "https://github.com/huggingface/transformers", category: "training", licence: "Apache-2.0", integration_status: "INTEGRATED", intended_use: "Model & tokenizer loading" }
+  - { name: "peft", url: "https://github.com/huggingface/peft", category: "training", licence: "Apache-2.0", integration_status: "INTEGRATED", intended_use: "LoRA / QLoRA adapters" }
+  - { name: "trl", url: "https://github.com/huggingface/trl", category: "training", licence: "Apache-2.0", integration_status: "PLANNED_GPU", intended_use: "SFT / DPO training" }
+  - { name: "bitsandbytes", url: "https://github.com/bitsandbytes-foundation/bitsandbytes", category: "training", licence: "MIT", integration_status: "PLANNED_GPU", intended_use: "NF4 4-bit quantization (CUDA)" }
+  - { name: "unsloth", url: "https://github.com/unslothai/unsloth", category: "training", licence: "Apache-2.0", integration_status: "EVALUATED_OPTIONAL", intended_use: "Fast single-GPU LoRA kernels" }
+  - { name: "axolotl", url: "https://github.com/axolotl-ai-cloud/axolotl", category: "training", licence: "Apache-2.0", integration_status: "EVALUATED_OPTIONAL", intended_use: "Config-driven multi-GPU fine-tuning" }
+  - { name: "LLaMA-Factory", url: "https://github.com/hiyouga/LLaMA-Factory", category: "training", licence: "Apache-2.0", integration_status: "EVALUATED_OPTIONAL", intended_use: "Reference SFT/DPO trainer patterns" }
+  - { name: "pytorch-lightning", url: "https://github.com/Lightning-AI/pytorch-lightning", category: "training", licence: "Apache-2.0", integration_status: "EVALUATED_OPTIONAL", intended_use: "Distributed training orchestration" }
+
+  # Retrieval and research agents
+  - { name: "FlagEmbedding", url: "https://github.com/FlagOpen/FlagEmbedding", category: "retrieval", licence: "MIT", integration_status: "PLANNED_GPU", intended_use: "BGE-M3 multilingual embeddings & reranker" }
+  - { name: "sentence-transformers", url: "https://github.com/UKPLab/sentence-transformers", category: "retrieval", licence: "Apache-2.0", integration_status: "PLANNED", intended_use: "Dense embeddings & cross-encoders" }
+  - { name: "qdrant", url: "https://github.com/qdrant/qdrant", category: "retrieval", licence: "Apache-2.0", integration_status: "CONFIG_READY_ENV", intended_use: "Vector index via QDRANT_URL" }
+  - { name: "pgvector", url: "https://github.com/pgvector/pgvector", category: "retrieval", licence: "PostgreSQL", integration_status: "ALTERNATIVE_EVALUATED", intended_use: "Postgres vector extension option" }
+  - { name: "haystack", url: "https://github.com/deepset-ai/haystack", category: "retrieval", licence: "Apache-2.0", integration_status: "EVALUATED_OPTIONAL", intended_use: "RAG pipeline reference" }
+  - { name: "llama_index", url: "https://github.com/run-llama/llama_index", category: "retrieval", licence: "MIT", integration_status: "EVALUATED_OPTIONAL", intended_use: "Document chunking reference" }
+  - { name: "crawl4ai", url: "https://github.com/unclecode/crawl4ai", category: "research", licence: "Apache-2.0", integration_status: "CONFIG_READY_ENV", intended_use: "Page extraction via CRAWL4AI_BASE_URL" }
+
+  # Evaluation and security
+  - { name: "lm-evaluation-harness", url: "https://github.com/EleutherAI/lm-evaluation-harness", category: "evaluation", licence: "MIT", integration_status: "PLANNED", intended_use: "Standardized LM benchmarking" }
+  - { name: "ragas", url: "https://github.com/explodinggradients/ragas", category: "evaluation", licence: "Apache-2.0", integration_status: "PLANNED", intended_use: "RAG faithfulness/recall eval" }
+  - { name: "deepeval", url: "https://github.com/confident-ai/deepeval", category: "evaluation", licence: "Apache-2.0", integration_status: "EVALUATED_OPTIONAL", intended_use: "LLM evaluation metrics" }
+  - { name: "promptfoo", url: "https://github.com/promptfoo/promptfoo", category: "security_eval", licence: "MIT", integration_status: "PLANNED", intended_use: "Prompt injection & red-team eval" }
+  - { name: "Guardrails (NeMo)", url: "https://github.com/NVIDIA-NeMo/Guardrails", category: "security", licence: "Apache-2.0", integration_status: "EVALUATED_OPTIONAL", intended_use: "Programmable dialog guardrails" }
+  - { name: "presidio", url: "https://github.com/microsoft/presidio", category: "security", licence: "MIT", integration_status: "PLANNED", intended_use: "Enhanced NER-based PII detection" }
+  - { name: "guardrails-ai", url: "https://github.com/guardrails-ai/guardrails", category: "security", licence: "Apache-2.0", integration_status: "EVALUATED_OPTIONAL", intended_use: "Structured output validators" }
