@@ -112,6 +112,7 @@
         <input id="vc-h-user" type="text" placeholder="Username (signup only)" style="display:none;background:#101415;color:#e0e3e5;border:1px solid #3a494a;border-radius:8px;padding:10px;" />
         <input id="vc-h-email" type="text" required placeholder="Email or username" style="background:#101415;color:#e0e3e5;border:1px solid #3a494a;border-radius:8px;padding:10px;" />
         <input id="vc-h-pass" type="password" required minlength="6" placeholder="Password (min 8 for signup)" style="background:#101415;color:#e0e3e5;border:1px solid #3a494a;border-radius:8px;padding:10px;" />
+        <div id="vc-turnstile-box" style="display:flex;justify-content:center;min-height:0;"></div>
         <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;color:#c7d1d3;line-height:1.45;cursor:pointer;">
           <input id="vc-h-consent" type="checkbox" style="margin-top:2px;accent-color:#00f5ff;" />
           <span>I agree to the <a href="/terms" style="color:#00f5ff;text-decoration:underline;">Terms &amp; Conditions</a> and <a href="/privacy" style="color:#00f5ff;text-decoration:underline;">Privacy Policy</a> (v2027-01-01) and consent to secure session &amp; audit processing.</span>
@@ -976,8 +977,15 @@ SYSTEM """మీరు వాస్ట్‌కేర్ (Vastcare) ఆధ్వ
         err.style.display = 'block';
         return;
       }
+      if (_vcTurnstileEnabled && !_vcTurnstileToken) {
+        err.textContent = 'Please complete the Cloudflare human verification check.';
+        err.style.display = 'block';
+        return;
+      }
       const url = _vchMode === 'register' ? '/api/v1/auth/register' : '/api/v1/auth/login';
-      const body = _vchMode === 'register' ? { username, email, password, consent_accepted: consent } : { account: email, password };
+      const body = _vchMode === 'register'
+        ? { username, email, password, consent_accepted: consent, turnstile_token: _vcTurnstileToken }
+        : { account: email, password, turnstile_token: _vcTurnstileToken };
       try {
         const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         const data = await res.json().catch(() => ({}));
@@ -1077,7 +1085,35 @@ SYSTEM """మీరు వాస్ట్‌కేర్ (Vastcare) ఆధ్వ
         hint.style.display = 'block';
       }
     }
+    let _vcTurnstileEnabled = false;
+    let _vcTurnstileToken = '';
+    async function vcInitTurnstile() {
+      try {
+        const cfg = await (await fetch('/api/v1/auth/config')).json();
+        if (!cfg.turnstile_enabled || !cfg.turnstile_site_key) return;
+        _vcTurnstileEnabled = true;
+        const renderBox = () => {
+          const box = document.getElementById('vc-turnstile-box');
+          if (window.turnstile && box && box.childElementCount === 0) {
+            window.turnstile.render(box, {
+              sitekey: cfg.turnstile_site_key,
+              theme: 'dark',
+              callback: (t) => { _vcTurnstileToken = t; },
+              'expired-callback': () => { _vcTurnstileToken = ''; },
+            });
+          }
+        };
+        if (window.turnstile) { renderBox(); return; }
+        const s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.async = true;
+        s.defer = true;
+        s.onload = renderBox;
+        document.head.appendChild(s);
+      } catch (_) {}
+    }
     vcHomeSyncAuth();
+    vcInitTurnstile();
   </script>
 </body>
 </html>
