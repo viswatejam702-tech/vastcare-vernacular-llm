@@ -1,0 +1,1 @@
+"""VastCare package namespace."""

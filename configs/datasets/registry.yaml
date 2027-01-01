@@ -1,0 +1,245 @@
+schema_version: "1.0"
+updated_at: "2027-01-01"
+trust_remote_code_default: false
+
+datasets:
+  # A. Indic Pretraining & Instruction
+  - id: sangraha
+    name: "AI4Bharat Sangraha"
+    hf_id: "ai4bharat/sangraha"
+    github: "https://github.com/AI4Bharat/IndicLLMSuite"
+    source_url: "https://huggingface.co/datasets/ai4bharat/sangraha"
+    organisation: "AI4Bharat"
+    languages: ["tel", "hin", "tam", "kan", "mal", "ben", "guj", "mar", "ori", "pan", "urd", "asm", "san"]
+    tasks: ["pretraining", "language_modeling"]
+    subsets: ["verified", "unverified", "synthetic"]
+    size_note: "~251B tokens / ~705 GB (STREAMING SUBSETS ONLY — never full download)"
+    licence: "CC-BY-4.0 / verify subset card"
+    licence_status: "verified_streaming_only"
+    commercial_use: true
+    evaluation_only: false
+    status: "APPROVED_SUBSET_STREAMING"
+
+  - id: indic_align
+    name: "AI4Bharat IndicAlign-Instruct"
+    hf_id: "ai4bharat/indic-align"
+    github: "https://github.com/AI4Bharat/IndicLLMSuite"
+    source_url: "https://huggingface.co/datasets/ai4bharat/indic-align"
+    organisation: "AI4Bharat"
+    languages: ["te", "hi", "ta", "kn", "ml", "bn", "gu", "mr", "or", "pa", "ur", "as"]
+    tasks: ["instruction_following", "sft"]
+    subsets: ["Anudesh", "IndicShareLlama", "Dolly-T", "OpenAssistant-T", "WikiHow", "Wiki-Chat", "Wiki-Conv"]
+    size_note: "Verify subset-level licence & translation provenance before mixing"
+    licence: "Mixed subset licences — verify per subset"
+    licence_status: "needs_subset_audit"
+    commercial_use: false
+    evaluation_only: false
+    status: "APPROVED_RESEARCH_ONLY"
+
+  - id: aya_dataset
+    name: "Cohere Aya Dataset"
+    hf_id: "CohereLabs/aya_dataset"
+    github: "https://github.com/CohereLabs/aya-dataset"
+    source_url: "https://huggingface.co/datasets/CohereLabs/aya_dataset"
+    organisation: "Cohere Labs"
+    languages: ["te", "hi", "ta", "kn", "ml", "bn", "mr", "gu", "pa", "or", "ur", "en"]
+    tasks: ["instruction_following", "sft"]
+    licence: "Apache-2.0"
+    licence_status: "verified"
+    commercial_use: true
+    evaluation_only: false
+    status: "APPROVED"
+
+  # B. Translation
+  - id: bpcc
+    name: "Bharat Parallel Corpus Collection (BPCC)"
+    hf_id: "ai4bharat/BPCC"
+    github: "https://github.com/AI4Bharat/IndicTrans2"
+    source_url: "https://huggingface.co/datasets/ai4bharat/BPCC"
+    organisation: "AI4Bharat"
+    languages: ["te", "hi", "ta", "kn", "ml", "bn", "mr", "gu", "pa", "or", "as", "ur", "en"]
+    tasks: ["translation"]
+    subsets: ["bpcc-seed-latest", "bpcc-human"]
+    licence: "CC-BY-4.0"
+    licence_status: "verified"
+    commercial_use: true
+    evaluation_only: false
+    status: "APPROVED_TRANSLATION_ONLY"
+
+  - id: samanantar
+    name: "AI4Bharat Samanantar"
+    hf_id: "ai4bharat/samanantar"
+    source_url: "https://indicnlp.ai4bharat.org/samanantar/"
+    organisation: "AI4Bharat"
+    languages: ["te", "hi", "ta", "kn", "ml", "bn", "mr", "gu", "pa", "or", "as"]
+    tasks: ["translation"]
+    licence: "CC-BY-NC-4.0"
+    licence_status: "non_commercial_only"
+    commercial_use: false
+    evaluation_only: false
+    status: "QUARANTINED_NON_COMMERCIAL"
+
+  # C. Speech
+  - id: common_voice
+    name: "Mozilla Common Voice"
+    source_url: "https://common-voice.github.io/common-voice-docs/en/datasets/"
+    organisation: "Mozilla"
+    languages: ["hi", "ta", "bn", "ml", "mr", "ur", "en"]
+    tasks: ["asr", "speech"]
+    licence: "CC0-1.0"
+    licence_status: "verified"
+    commercial_use: true
+    evaluation_only: false
+    status: "APPROVED_SPEECH_ONLY"
+
+  - id: fleurs
+    name: "Google FLEURS"
+    hf_id: "google/fleurs"
+    source_url: "https://huggingface.co/datasets/google/fleurs"
+    organisation: "Google"
+    languages: ["te", "hi", "ta", "kn", "ml", "bn", "mr", "gu", "pa", "or", "as", "ur", "en"]
+    tasks: ["asr", "speech_eval"]
+    licence: "CC-BY-4.0"
+    licence_status: "verified"
+    commercial_use: true
+    evaluation_only: true
+    status: "EVALUATION_ONLY"
+
+  - id: indicvoices_r
+    name: "AI4Bharat IndicVoices-R"
+    github: "https://github.com/AI4Bharat/IndicVoices-R"
+    source_url: "https://github.com/AI4Bharat/IndicVoices-R"
+    organisation: "AI4Bharat"
+    languages: ["te", "hi", "ta", "kn", "ml", "bn", "mr", "gu", "pa", "or", "as", "ur"]
+    tasks: ["tts", "speech"]
+    licence: "Verify release terms before import"
+    licence_status: "needs_verification"
+    commercial_use: false
+    evaluation_only: false
+    status: "QUARANTINED"
+
+  # D. Research & Domain Data
+  - id: pmc_oa
+    name: "PubMed Central Open Access"
+    source_url: "https://pmc.ncbi.nlm.nih.gov/tools/openftlist/"
+    organisation: "NCBI / NLM"
+    languages: ["en"]
+    tasks: ["rag", "biomedical_research"]
+    licence: "Article-level licence (filter CC0/CC-BY)"
+    licence_status: "article_level_check_required"
+    commercial_use: false
+    evaluation_only: false
+    status: "APPROVED_RAG_FILTERED"
+
+  - id: mimic_iv
+    name: "MIMIC-IV (Credentialed Clinical)"
+    source_url: "https://physionet.org/content/mimiciv/"
+    organisation: "PhysioNet / MIT"
+    languages: ["en"]
+    tasks: ["clinical_research"]
+    licence: "PhysioNet Credentialed Health Data License"
+    licence_status: "restricted_credentialed"
+    commercial_use: false
+    evaluation_only: false
+    status: "QUARANTINED"
+
+  - id: data_gov_in
+    name: "India Open Government Data (GODL)"
+    source_url: "https://data.gov.in/"
+    organisation: "Government of India"
+    languages: ["en", "hi"]
+    tasks: ["rag", "agriculture"]
+    licence: "GODL-India"
+    licence_status: "dataset_level_check_required"
+    commercial_use: true
+    evaluation_only: false
+    status: "APPROVED_RAG_FILTERED"
+
+  - id: openalex
+    name: "OpenAlex Metadata API"
+    source_url: "https://api.openalex.org/"
+    organisation: "OurResearch"
+    languages: ["en", "multilingual"]
+    tasks: ["paper_discovery", "rag_metadata"]
+    licence: "CC0-1.0 (metadata only)"
+    licence_status: "verified"
+    commercial_use: true
+    evaluation_only: false
+    status: "APPROVED_API_INTEGRATED"
+
+  - id: arxiv
+    name: "arXiv Public API"
+    source_url: "https://info.arxiv.org/help/api/index.html"
+    organisation: "Cornell University / arXiv"
+    languages: ["en"]
+    tasks: ["paper_discovery", "preprint_search"]
+    licence: "Per-paper licence (metadata free)"
+    licence_status: "per_paper_check_required"
+    commercial_use: false
+    evaluation_only: false
+    status: "APPROVED_API_INTEGRATED"
+
+  - id: crossref
+    name: "Crossref REST API"
+    source_url: "https://api.crossref.org/"
+    organisation: "Crossref"
+    languages: ["en", "multilingual"]
+    tasks: ["paper_discovery", "doi_resolution"]
+    licence: "Metadata facts / open API"
+    licence_status: "verified"
+    commercial_use: true
+    evaluation_only: false
+    status: "APPROVED_API_INTEGRATED"
+
+  # E. Held-Out Evaluation-Only Benchmarks (NEVER train on these!)
+  - id: in22_gen
+    name: "AI4Bharat IN22-Gen"
+    hf_id: "ai4bharat/IN22-Gen"
+    source_url: "https://huggingface.co/datasets/ai4bharat/IN22-Gen"
+    organisation: "AI4Bharat"
+    languages: ["te", "hi", "ta", "kn", "ml", "bn", "mr", "gu", "pa", "or", "as", "ur", "en"]
+    tasks: ["translation_eval"]
+    licence: "CC-BY-4.0"
+    licence_status: "verified"
+    commercial_use: true
+    evaluation_only: true
+    status: "EVALUATION_ONLY"
+
+  - id: in22_conv
+    name: "AI4Bharat IN22-Conv"
+    hf_id: "ai4bharat/IN22-Conv"
+    source_url: "https://huggingface.co/datasets/ai4bharat/IN22-Conv"
+    organisation: "AI4Bharat"
+    languages: ["te", "hi", "ta", "kn", "ml", "bn", "mr", "gu", "pa", "or", "as", "ur", "en"]
+    tasks: ["translation_eval"]
+    licence: "CC-BY-4.0"
+    licence_status: "verified"
+    commercial_use: true
+    evaluation_only: true
+    status: "EVALUATION_ONLY"
+
+  - id: flores_200
+    name: "Meta FLORES-200"
+    hf_id: "facebook/flores"
+    source_url: "https://huggingface.co/datasets/facebook/flores"
+    organisation: "Meta AI"
+    languages: ["te", "hi", "ta", "kn", "ml", "bn", "mr", "gu", "pa", "or", "as", "ur", "en"]
+    tasks: ["translation_eval"]
+    licence: "CC-BY-SA-4.0"
+    licence_status: "verified"
+    commercial_use: true
+    evaluation_only: true
+    status: "EVALUATION_ONLY"
+
+  - id: belebele
+    name: "Meta Belebele"
+    hf_id: "facebook/belebele"
+    source_url: "https://huggingface.co/datasets/facebook/belebele"
+    organisation: "Meta AI"
+    languages: ["te", "hi", "ta", "kn", "ml", "bn", "mr", "gu", "pa", "or", "as", "ur", "en"]
+    tasks: ["reading_comprehension_eval"]
+    licence: "CC-BY-SA-4.0"
+    licence_status: "verified"
+    commercial_use: true
+    evaluation_only: true
+    status: "EVALUATION_ONLY"

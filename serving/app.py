@@ -965,6 +965,59 @@ async def api_v1_integrations_health():
     }
 
 
+# ------------------------------------------------------------------------------
+# VastCare Dataset Registry, Licence Gate, Balancing & Contamination APIs
+# ------------------------------------------------------------------------------
+@app.post("/api/v1/datasets/discover")
+async def api_v1_datasets_discover(request: Request):
+    from serving.dataset_registry import discover_datasets
+    body = await request.json() if (await request.body()) else {}
+    return {
+        "datasets": discover_datasets(
+            task=body.get("task"),
+            language=body.get("language"),
+            commercial_only=bool(body.get("commercial_only", False)),
+            exclude_eval_only=bool(body.get("exclude_eval_only", False)),
+        )
+    }
+
+
+@app.post("/api/v1/datasets/verify")
+async def api_v1_datasets_verify(request: Request):
+    from serving.dataset_registry import load_registry, verify_source_and_licence
+    body = await request.json() if (await request.body()) else {}
+    ds_id = body.get("dataset_id")
+    commercial = bool(body.get("commercial_use", False))
+    if ds_id:
+        return verify_source_and_licence(str(ds_id), commercial_use=commercial)
+    return {"results": [verify_source_and_licence(ds["id"], commercial_use=commercial) for ds in load_registry()]}
+
+
+@app.post("/api/v1/datasets/balance")
+async def api_v1_datasets_balance(request: Request):
+    from serving.dataset_registry import compute_temperature_sampling
+    body = await request.json()
+    counts = body.get("language_counts") or {}
+    alpha = float(body.get("alpha", 0.5))
+    return {"alpha": alpha, "probabilities": compute_temperature_sampling(counts, alpha)}
+
+
+@app.post("/api/v1/datasets/contamination")
+async def api_v1_datasets_contamination(request: Request):
+    from serving.dataset_registry import check_benchmark_contamination
+    body = await request.json()
+    return check_benchmark_contamination(body.get("train_texts") or [], body.get("eval_texts") or [])
+
+
+@app.get("/api/v1/datasets/{dataset_id}")
+async def api_v1_dataset_detail(dataset_id: str):
+    from serving.dataset_registry import get_dataset
+    ds = get_dataset(dataset_id)
+    if not ds:
+        raise HTTPException(status_code=404, detail="Dataset not found in registry.")
+    return ds
+
+
 # Mount Static Files for Web Studio UI
 if os.path.exists(WEB_DIR):
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web_studio")
