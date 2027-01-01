@@ -783,6 +783,99 @@ async def api_v1_auth_login(request: Request):
     return result
 
 
+# ------------------------------------------------------------------------------
+# VastCare Ecosystem Endpoints (Phases 1-8): 13 Languages, Live Switch,
+# Dataset Cleaner & Cards, Domain Workspaces, Model Registry & VRAM Estimator
+# ------------------------------------------------------------------------------
+@app.get("/api/v1/languages")
+async def api_v1_languages():
+    from serving.multilingual import SUPPORTED_LANGUAGES
+    return {"count": len(SUPPORTED_LANGUAGES), "languages": SUPPORTED_LANGUAGES}
+
+
+@app.post("/api/v1/languages/detect")
+async def api_v1_languages_detect(request: Request):
+    from serving.multilingual import detect_language_13
+    body = await request.json()
+    return detect_language_13(str(body.get("text") or ""))
+
+
+@app.post("/api/v1/stream/switch-language")
+async def api_v1_switch_language(request: Request):
+    from serving.multilingual import get_stream_controller
+    body = await request.json()
+    conv_id = str(body.get("conversation_id") or "default").strip()
+    new_lang = str(body.get("new_language") or "en").strip()
+    checkpoint = str(body.get("checkpoint_text") or "")
+    return get_stream_controller().switch_language(conv_id, new_lang, checkpoint)
+
+
+@app.post("/api/v1/datasets/clean")
+async def api_v1_datasets_clean(request: Request):
+    from serving.dataset_pipeline import clean_and_build_dataset_card
+    body = await request.json()
+    records = body.get("records")
+    if not isinstance(records, list) or not records:
+        raise HTTPException(status_code=400, detail="Provide a non-empty 'records' JSON list.")
+    result = clean_and_build_dataset_card(
+        records,
+        dataset_name=str(body.get("dataset_name") or "user_dataset"),
+        source=str(body.get("source") or "user_submitted"),
+        license_name=str(body.get("license") or "UNSPECIFIED_VERIFY_BEFORE_TRAINING"),
+        persist=bool(body.get("persist", False)),
+    )
+    return {"card": result["card"], "preview": result["preview"]}
+
+
+@app.get("/api/v1/datasets/cards")
+async def api_v1_datasets_cards():
+    from serving.dataset_pipeline import list_dataset_cards
+    return {"cards": list_dataset_cards()}
+
+
+@app.get("/api/v1/workspaces")
+async def api_v1_workspaces():
+    from serving.workspaces import DOMAIN_WORKSPACES
+    return {"workspaces": DOMAIN_WORKSPACES}
+
+
+@app.get("/api/v1/workspaces/{workspace_id}")
+async def api_v1_workspace_detail(workspace_id: str):
+    from serving.workspaces import DOMAIN_WORKSPACES
+    for w in DOMAIN_WORKSPACES:
+        if w["id"] == workspace_id:
+            return w
+    raise HTTPException(status_code=404, detail="Workspace template not found.")
+
+
+@app.get("/api/v1/models/registry")
+async def api_v1_models_registry():
+    from serving.workspaces import MODEL_CAPABILITY_REGISTRY
+    return {"models": MODEL_CAPABILITY_REGISTRY}
+
+
+@app.post("/api/v1/training/estimate")
+async def api_v1_training_estimate(request: Request):
+    from serving.workspaces import estimate_training_memory
+    body = await request.json()
+    return estimate_training_memory(
+        params_billions=float(body.get("params_billions", 3.0)),
+        method=str(body.get("method", "qlora_nf4")),
+        seq_length=int(body.get("seq_length", 1024)),
+        batch_size=int(body.get("batch_size", 2)),
+        lora_rank=int(body.get("lora_rank", 16)),
+    )
+
+
+@app.get("/ecosystem")
+async def ecosystem_ui():
+    from fastapi.responses import FileResponse
+    eco_html = os.path.join(WEB_DIR, "ecosystem.html")
+    if os.path.exists(eco_html):
+        return FileResponse(eco_html, media_type="text/html")
+    raise HTTPException(status_code=404, detail="ecosystem.html not found")
+
+
 # Mount Static Files for Web Studio UI
 if os.path.exists(WEB_DIR):
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web_studio")
